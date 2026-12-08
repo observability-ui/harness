@@ -125,19 +125,19 @@ build_and_push() {
     STEP_RESULTS+=("$repo|$branch|$version|$checkout_status|$pull_status|$branch_status|$build_status|$attempt")
 }
 
-# release-coo-ocp-4.12 (updated branch name, no dashboards-plugin)
-build_and_push distributed-tracing-plugin release-coo-ocp-4.12 v0.3.4
-build_and_push logging-view-plugin release-coo-ocp-4.12 v6.0.6
+# # release-coo-ocp-4.12 (updated branch name, no dashboards-plugin)
+# build_and_push distributed-tracing-plugin release-coo-ocp-4.12 v0.3.4
+# build_and_push logging-view-plugin release-coo-ocp-4.12 v6.0.6
 
-# release-coo-ocp-4.15 (updated branch name and versions)
-build_and_push distributed-tracing-plugin release-coo-ocp-4.15 v0.4.4
-build_and_push logging-view-plugin release-coo-ocp-4.15 v6.1.7
-build_and_push monitoring-plugin release-coo-ocp-4.15 v0.4.6
+# # release-coo-ocp-4.15 (updated branch name and versions)
+# build_and_push distributed-tracing-plugin release-coo-ocp-4.15 v0.4.4
+# build_and_push logging-view-plugin release-coo-ocp-4.15 v6.1.7
+# build_and_push monitoring-plugin release-coo-ocp-4.15 v0.4.6
 
-# release-coo-ocp-4.19 (updated versions)
-build_and_push distributed-tracing-plugin release-coo-ocp-4.19 v1.0.5
-build_and_push troubleshooting-panel-plugin release-coo-ocp-4.19 v0.4.6
-build_and_push monitoring-plugin release-coo-ocp-4.19 v0.5.5
+# # release-coo-ocp-4.19 (updated versions)
+# build_and_push distributed-tracing-plugin release-coo-ocp-4.19 v1.0.5
+# build_and_push troubleshooting-panel-plugin release-coo-ocp-4.19 v0.4.6
+# build_and_push monitoring-plugin release-coo-ocp-4.19 v0.5.5
 
 # release-coo-ocp-4.22 (updated versions)
 build_and_push distributed-tracing-plugin release-coo-ocp-4.22 v1.2.0

@@ -1,0 +1,128 @@
+COO-2667 — Perses Datasource Conversion Webhook Test
+Run date : Tue Dec  1 11:02:37 -03 2026
+Log file : /Users/emurasak/workspace/harness-official/tasks/COO-2667_perses_datasource/test-results-20261201-110237.log
+Namespace: coo-2667-test  |  Perses NS: openshift-cluster-observability-operator  |  Operator NS: openshift-cluster-observability-operator
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Prerequisites
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  [INFO]  Checking cluster access...
+  [PASS]  Cluster reachable
+  [INFO]  Checking Observability Operator pods in openshift-cluster-observability-operator...
+  [PASS]  Observability Operator is running
+  [INFO]  Checking perses-operator pods in openshift-cluster-observability-operator...
+  [PASS]  perses-operator is running
+  [INFO]  Checking CRDs exist...
+  [PASS]  CRD present: persesdatasources.perses.dev
+  [PASS]  CRD present: persesdashboards.perses.dev
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Setup — test namespace and fixtures
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  [INFO]  Creating namespace: coo-2667-test
+namespace/coo-2667-test created
+  [INFO]  Creating basicAuth secret: perses-basicauth-secret
+secret/perses-basicauth-secret created
+  [INFO]  Creating v1alpha1 PersesDatasource: test-basicauth-datasource
+Warning: perses.dev/v1alpha1 is deprecated; use perses.dev/v1alpha2
+persesdatasource.perses.dev/test-basicauth-datasource created
+  [INFO]  Waiting for test-basicauth-datasource to exist...
+  [PASS]  PersesDatasource created
+  [INFO]  Creating v1alpha1 PersesDashboard for regression test: test-dashboard-webhook-regression
+     Warning: perses.dev/v1alpha1 is deprecated; use perses.dev/v1alpha2
+persesdashboard.perses.dev/test-dashboard-webhook-regression created
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Test 1 — CRD Conversion Webhook Configuration
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  [INFO]  1a: PersesDatasource CRD conversion strategy
+     strategy = 'Webhook'
+  [PASS]  1a: persesdatasources.perses.dev conversion.strategy = Webhook
+  [INFO]  1b: Webhook service referenced in CRD exists
+     service.name = 'perses-operator-service'  service.namespace = 'openshift-cluster-observability-operator'
+  [PASS]  1b: Webhook service 'perses-operator-service' exists in 'openshift-cluster-observability-operator'
+  [INFO]  1c: PersesDatasource CRD webhook path
+     service.path = '/convert'
+  [PASS]  1c: service.path = /convert
+  [INFO]  1d: PersesDashboard CRD still has conversion webhook (regression)
+     persesdashboards strategy = 'Webhook'
+  [PASS]  1d: persesdashboards.perses.dev conversion.strategy = Webhook (regression OK)
+  [INFO]  1e: CSV conversionCRDs includes persesdatasources.perses.dev
+     conversionCRDs found:
+     perses.perses.dev persesdashboards.perses.dev persesdatasources.perses.dev persesglobaldatasources.perses.dev
+  [PASS]  1e: persesdatasources.perses.dev is in CSV conversionCRDs
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Test 2 — v1alpha1 → v1alpha2 Field Conversion (Core Bug)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  [INFO]  2a: v1alpha1 raw GET returns password_path (snake_case)
+     v1alpha1 password_path = 'password'
+  [PASS]  2a: v1alpha1 password_path = 'password'
+  [INFO]  2b: v1alpha2 raw GET returns passwordPath (camelCase) [CORE BUG SCENARIO]
+     v1alpha2 raw basicAuth:
+     {
+           "name": "perses-basicauth-secret",
+           "namespace": "coo-2667-test",
+           "passwordPath": "password",
+           "type": "secret",
+           "username": "testuser"
+     }
+     v1alpha2 passwordPath = 'password'
+  [PASS]  2b: v1alpha2 passwordPath = 'password' (conversion working)
+  [INFO]  2c: v1alpha2 response must NOT contain snake_case password_path
+  [PASS]  2c: 'password_path' absent from v1alpha2 response
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Test 3 — Operator Reconciliation (Post-Apply)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  [INFO]  3a: Triggering reconciliation via annotation
+persesdatasource.perses.dev/test-basicauth-datasource annotated
+  [INFO]       Waiting 60s for reconciliation...
+  [INFO]  3b: Checking perses-operator logs for auth/conversion errors
+     Recent operator log lines (filtered):
+     2026-12-01T14:03:06Z	ERROR	Reconciler error	{"controller": "persesdashboard", "controllerGroup": "perses.dev", "controllerKind": "PersesDashboard", "PersesDashboard": {"name":"test-dashboard-webhook-regression","namespace":"coo-2667-test"}, "namespace": "coo-2667-test", "name": "test-dashboard-webhook-regression", "reconcileID": "8e69c178-15e6-4a12-9521-2f177473dd90", "error": "no Perses instances found matching the label selector"}
+  [PASS]  3b: No auth/conversion errors in operator logs
+  [INFO]  3c: PersesDatasource status conditions
+     Conditions: [{"lastTransitionTime":"2026-12-01T14:02:44Z","message":"no Perses instances found matching the label selector","reason":"PersesMissing","status":"False","type":"Available"},{"lastTransitionTime":"2026-12-01T14:02:44Z","message":"no Perses instances found matching the label selector","reason":"PersesMissing","status":"True","type":"Degraded"}]
+  [WARN]  3c: Ready=True condition not found (may be expected if no live Perses server exists in this environment)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Test 4 — Regression: PersesDashboard Webhook
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  [INFO]  4a: v1alpha1 PersesDashboard readable via v1alpha2
+     apiVersion returned: 'perses.dev/v1alpha2'
+  [PASS]  4a: PersesDashboard returned as v1alpha2 — webhook functional
+  [INFO]  4b: Dashboard response contains no error message
+  [PASS]  4b: No error in dashboard response
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Results Summary
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  PASS  1a: CRD strategy=Webhook
+  PASS  1b: CRD webhook service exists
+  PASS  1c: CRD webhook path
+  PASS  1d: Dashboard CRD webhook not broken
+  PASS  1e: CSV conversionCRDs
+  PASS  2a: v1alpha1 password_path present
+  PASS  2b: v1alpha2 passwordPath (CORE BUG)
+  PASS  2c: v1alpha2 no snake_case leak
+  PASS  3b: Operator logs clean
+  SKIP  3c: Ready condition (no live Perses server)
+  PASS  4a: Dashboard webhook regression
+  PASS  4b: Dashboard response no error
+
+  Total: 12  |  PASS: 11  |  FAIL: 0  |  SKIP: 1
+
+  [PASS]  All executed tests passed
+
+Full log: /Users/emurasak/workspace/harness-official/tasks/COO-2667_perses_datasource/test-results-20261201-110237.log
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Cleanup
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  [INFO]  Removing test resources from namespace: coo-2667-test
+persesdatasource.perses.dev "test-basicauth-datasource" deleted
+persesdashboard.perses.dev "test-dashboard-webhook-regression" deleted
+secret "perses-basicauth-secret" deleted
+namespace "coo-2667-test" deleted
+  [PASS]  Cleanup complete

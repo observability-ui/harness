@@ -1,0 +1,45 @@
+COO-2667 — Perses Datasource Conversion Webhook Test
+Run date : Tue Dec  1 09:48:02 -03 2026
+Log file : /Users/emurasak/workspace/harness-official/tasks/COO-2667_perses_datasource/test-results-20261201-094802.log
+Namespace: coo-2667-test  |  Perses NS: openshift-perses  |  Operator NS: observability-operator
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Prerequisites
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  [INFO]  Checking cluster access...
+  [PASS]  Cluster reachable
+  [INFO]  Checking Observability Operator pods in observability-operator...
+  [WARN]  No Running observability-operator pods found in observability-operator — tests may still run if CRDs are installed
+  [INFO]  Checking perses-operator pods in openshift-perses...
+  [WARN]  No Running perses-operator pods found in openshift-perses — reconciliation checks will be limited
+  [INFO]  Checking CRDs exist...
+  [PASS]  CRD present: persesdatasources.perses.dev
+  [PASS]  CRD present: persesdashboards.perses.dev
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Setup — test namespace and fixtures
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  [INFO]  Creating namespace: coo-2667-test
+namespace/coo-2667-test created
+  [INFO]  Creating basicAuth secret: perses-basicauth-secret
+secret/perses-basicauth-secret created
+  [INFO]  Creating v1alpha1 PersesDatasource: test-basicauth-datasource
+Warning: perses.dev/v1alpha1 is deprecated; use perses.dev/v1alpha2
+persesdatasource.perses.dev/test-basicauth-datasource created
+  [INFO]  Waiting for test-basicauth-datasource to exist...
+  [PASS]  PersesDatasource created
+  [INFO]  Creating v1alpha1 PersesDashboard for regression test: test-dashboard-webhook-regression
+Warning: perses.dev/v1alpha1 is deprecated; use perses.dev/v1alpha2
+The PersesDashboard "test-dashboard-webhook-regression" is invalid: 
+* spec.duration: Required value
+* spec.layouts: Required value
+* spec.panels: Required value
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Cleanup
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  [INFO]  Removing test resources from namespace: coo-2667-test
+persesdatasource.perses.dev "test-basicauth-datasource" deleted
+secret "perses-basicauth-secret" deleted
+namespace "coo-2667-test" deleted
+  [PASS]  Cleanup complete

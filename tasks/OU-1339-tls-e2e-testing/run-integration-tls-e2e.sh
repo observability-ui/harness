@@ -28,6 +28,7 @@ readonly BOLD='\033[1m'
 readonly RESET='\033[0m'
 
 readonly NAMESPACE="${COO_NAMESPACE:-openshift-cluster-observability-operator}"
+readonly SCANNER_NAMESPACE="${TLS_SCANNER_NAMESPACE:-openshift-console}"
 readonly OPERATOR_LABEL="app.kubernetes.io/name=observability-operator"
 readonly UIPLUGIN_API_VERSION="observability.openshift.io/v1alpha1"
 readonly MAX_WAIT="${MAX_WAIT_SECONDS:-180}"
@@ -383,29 +384,29 @@ wait_for_all_rollouts() {
 # TLS scanner pod
 # ---------------------------------------------------------------------------
 install_tls_scanner() {
-  if oc get pod tls-scanner -n "$NAMESPACE" &>/dev/null; then
-    if oc get pod tls-scanner -n "$NAMESPACE" -o jsonpath='{.status.phase}' 2>/dev/null | grep -q Running; then
+  if oc get pod tls-scanner -n "$SCANNER_NAMESPACE" &>/dev/null; then
+    if oc get pod tls-scanner -n "$SCANNER_NAMESPACE" -o jsonpath='{.status.phase}' 2>/dev/null | grep -q Running; then
       log_info "tls-scanner pod already running — reusing"
       SCANNER_INSTALLED=true
       return 0
     fi
-    oc delete pod tls-scanner -n "$NAMESPACE" --force 2>/dev/null || true
+    oc delete pod tls-scanner -n "$SCANNER_NAMESPACE" --force 2>/dev/null || true
     sleep 5
   fi
 
-  log_info "Installing tls-scanner pod in $NAMESPACE"
+  log_info "Installing tls-scanner pod in $SCANNER_NAMESPACE"
   cat <<EOF | oc apply -f -
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: tls-scanner
-  namespace: $NAMESPACE
+  namespace: $SCANNER_NAMESPACE
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: tls-scanner
-  namespace: $NAMESPACE
+  namespace: $SCANNER_NAMESPACE
 rules:
   - apiGroups: [""]
     resources: ["pods"]
@@ -415,11 +416,11 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: tls-scanner
-  namespace: $NAMESPACE
+  namespace: $SCANNER_NAMESPACE
 subjects:
   - kind: ServiceAccount
     name: tls-scanner
-    namespace: $NAMESPACE
+    namespace: $SCANNER_NAMESPACE
 roleRef:
   kind: Role
   name: tls-scanner
@@ -429,7 +430,7 @@ apiVersion: v1
 kind: Pod
 metadata:
   name: tls-scanner
-  namespace: $NAMESPACE
+  namespace: $SCANNER_NAMESPACE
 spec:
   serviceAccountName: tls-scanner
   containers:
@@ -442,27 +443,27 @@ spec:
 EOF
 
   log_info "Waiting for tls-scanner pod..."
-  oc wait --for=condition=Ready pod/tls-scanner -n "$NAMESPACE" --timeout=120s
+  oc wait --for=condition=Ready pod/tls-scanner -n "$SCANNER_NAMESPACE" --timeout=120s
   SCANNER_INSTALLED=true
   log_pass "tls-scanner pod ready"
 }
 
 remove_tls_scanner() {
   log_info "Removing tls-scanner pod and RBAC"
-  oc delete pod tls-scanner -n "$NAMESPACE" --ignore-not-found 2>/dev/null || true
-  oc delete rolebinding tls-scanner -n "$NAMESPACE" --ignore-not-found 2>/dev/null || true
-  oc delete role tls-scanner -n "$NAMESPACE" --ignore-not-found 2>/dev/null || true
-  oc delete serviceaccount tls-scanner -n "$NAMESPACE" --ignore-not-found 2>/dev/null || true
+  oc delete pod tls-scanner -n "$SCANNER_NAMESPACE" --ignore-not-found 2>/dev/null || true
+  oc delete rolebinding tls-scanner -n "$SCANNER_NAMESPACE" --ignore-not-found 2>/dev/null || true
+  oc delete role tls-scanner -n "$SCANNER_NAMESPACE" --ignore-not-found 2>/dev/null || true
+  oc delete serviceaccount tls-scanner -n "$SCANNER_NAMESPACE" --ignore-not-found 2>/dev/null || true
 }
 
 # ---------------------------------------------------------------------------
 # TLS verification helpers
 ensure_scanner() {
-  if oc get pod tls-scanner -n "$NAMESPACE" -o jsonpath='{.status.phase}' 2>/dev/null | grep -q Running; then
+  if oc get pod tls-scanner -n "$SCANNER_NAMESPACE" -o jsonpath='{.status.phase}' 2>/dev/null | grep -q Running; then
     return 0
   fi
   log_warn "tls-scanner pod gone — recreating"
-  oc delete pod tls-scanner -n "$NAMESPACE" --force --ignore-not-found 2>/dev/null || true
+  oc delete pod tls-scanner -n "$SCANNER_NAMESPACE" --force --ignore-not-found 2>/dev/null || true
   sleep 2
   install_tls_scanner
 }
@@ -470,7 +471,7 @@ ensure_scanner() {
 # ---------------------------------------------------------------------------
 scanner_nmap() {
   local ip="$1" port="${2:-$PLUGIN_PORT}"
-  oc exec tls-scanner -n "$NAMESPACE" -- \
+  oc exec tls-scanner -n "$SCANNER_NAMESPACE" -- \
     nmap -Pn --script ssl-enum-ciphers -p "$port" "$ip" 2>&1
 }
 
@@ -484,22 +485,22 @@ scanner_openssl() {
       cmd="$cmd -cipher $cipher"
     fi
   fi
-  oc exec tls-scanner -n "$NAMESPACE" -- bash -c "echo '' | $cmd 2>&1" 2>&1 || true
+  oc exec tls-scanner -n "$SCANNER_NAMESPACE" -- bash -c "echo '' | $cmd 2>&1" 2>&1 || true
 }
 
 scanner_curl() {
   local url="$1"
-  oc exec tls-scanner -n "$NAMESPACE" -- curl -sk -o /dev/null -w '%{http_code}' "$url" 2>/dev/null
+  oc exec tls-scanner -n "$SCANNER_NAMESPACE" -- curl -sk -o /dev/null -w '%{http_code}' "$url" 2>/dev/null
 }
 
 scanner_curl_headers() {
   local url="$1"
-  oc exec tls-scanner -n "$NAMESPACE" -- curl -skI "$url" 2>&1
+  oc exec tls-scanner -n "$SCANNER_NAMESPACE" -- curl -skI "$url" 2>&1
 }
 
 scanner_curl_body() {
   local url="$1"
-  oc exec tls-scanner -n "$NAMESPACE" -- curl -sk "$url" 2>&1
+  oc exec tls-scanner -n "$SCANNER_NAMESPACE" -- curl -sk "$url" 2>&1
 }
 
 tls_connection_succeeds() {
@@ -2147,7 +2148,7 @@ it_16() {
     fi
 
     local cert_info
-    cert_info=$(oc exec tls-scanner -n "$NAMESPACE" -- bash -c \
+    cert_info=$(oc exec tls-scanner -n "$SCANNER_NAMESPACE" -- bash -c \
       "echo '' | openssl s_client -connect ${pod_ip}:${PLUGIN_PORT} 2>/dev/null | openssl x509 -noout -subject -issuer -dates 2>/dev/null" 2>&1 || echo "")
 
     if [[ -z "$cert_info" ]]; then
@@ -2344,7 +2345,7 @@ it_20() {
   local idx=0
   for deploy in $PLUGIN_DEPLOY_NAMES; do
     local serial
-    serial=$(oc exec tls-scanner -n "$NAMESPACE" -- bash -c \
+    serial=$(oc exec tls-scanner -n "$SCANNER_NAMESPACE" -- bash -c \
       "echo '' | timeout 10 openssl s_client -connect ${deploy}.${NAMESPACE}.svc:${PLUGIN_PORT} 2>/dev/null | openssl x509 -noout -serial 2>/dev/null" 2>/dev/null || echo "")
     old_serials[$idx]="$serial"
     log_info "IT-20: ${deploy} pre-rotation serial: ${serial:-<unavailable>}"
@@ -2410,7 +2411,7 @@ it_20() {
 
     # Check new serial differs from old
     local new_serial
-    new_serial=$(oc exec tls-scanner -n "$NAMESPACE" -- bash -c \
+    new_serial=$(oc exec tls-scanner -n "$SCANNER_NAMESPACE" -- bash -c \
       "echo '' | timeout 10 openssl s_client -connect ${deploy}.${NAMESPACE}.svc:${PLUGIN_PORT} 2>/dev/null | openssl x509 -noout -serial 2>/dev/null" 2>/dev/null || echo "")
     log_info "IT-20: ${deploy} post-rotation serial: ${new_serial:-<unavailable>}"
 

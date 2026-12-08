@@ -1,0 +1,106 @@
+# COO Integration TLS E2E Results — Fri Nov 27 17:45:44 -03 2026
+
+
+[1m[0;36m=== COO Integration TLS E2E Tests ===[0m
+
+[0;36m[INFO][0m  Namespace: openshift-cluster-observability-operator
+[0;36m[INFO][0m  Plugins:   Logging, Monitoring, Dashboards, Distributed Tracing, Troubleshooting Panel
+[0;36m[INFO][0m  Report:    /Users/emurasak/workspace/harness-official/tasks/OU-1339-tls-e2e-testing/integration-results-20261127-174544.log
+[0;36m[INFO][0m  Timestamp: Fri Nov 27 17:45:45 -03 2026
+
+[1m[0;36m=== Prerequisites ===[0m
+
+[0;32m[PASS][0m  oc CLI found
+[0;32m[PASS][0m  Logged in as: kube:admin
+[0;32m[PASS][0m  UIPlugin CRD exists
+[0;32m[PASS][0m  Observability Operator running
+[0;32m[PASS][0m  UIPlugin CR 'troubleshooting-panel' exists
+[0;36m[INFO][0m  Cluster version: 5.1.0-0.nightly-2026-11-26-014155
+[0;36m[INFO][0m  No explicit TLS profile set (cluster default)
+[0;36m[INFO][0m  Auto-detecting UIPlugin deployment names via ownerReferences...
+[0;36m[INFO][0m    troubleshooting-panel → troubleshooting-panel
+[0;36m[INFO][0m  Auto-detecting korrel8r deployment...
+[0;36m[INFO][0m    korrel8r → korrel8r
+
+[1m[0;36m=== Running Tests ===[0m
+
+
+[1m--- IT-26: Old Profile Propagates to All Plugins ---[0m
+[0;36m[INFO][0m  IT-26: Note — monitoring (COO-2535) and troubleshooting-panel (COO-2791) are the plugins fixed to accept Old TLS profile; others serve as consistency check
+[0;36m[INFO][0m  IT-26: Deployment generations before: 3
+[0;36m[INFO][0m  Setting cluster TLS profile to: Old
+[0;36m[INFO][0m  Waiting for all deployment generations to increase (timeout: 480s)...
+[0;36m[INFO][0m  All deployment generations increased after 20s
+[0;36m[INFO][0m  IT-26: troubleshooting-panel args: ["-port=9443","-cert=/var/serving-cert/tls.crt","-key=/var/serving-cert/tls.key","-plugin-config-path=/etc/plugin/config/config.yaml","-features=agent-navigation","-tls-min-version=VersionTLS10","-tls-cipher-suites=TLS_AES_128_GCM_SHA256,TLS_AES_256_GCM_SHA384,TLS_CHACHA20_POLY1305_SHA256,TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256,TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256,TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA,TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA,TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA,TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA,TLS_RSA_WITH_AES_128_GCM_SHA256,TLS_RSA_WITH_AES_256_GCM_SHA384,TLS_RSA_WITH_AES_128_CBC_SHA256,TLS_RSA_WITH_AES_128_CBC_SHA,TLS_RSA_WITH_AES_256_CBC_SHA,TLS_RSA_WITH_3DES_EDE_CBC_SHA"]
+[0;32m[PASS][0m  IT-26: troubleshooting-panel has -tls-min-version=VersionTLS10
+[0;32m[PASS][0m  IT-26: troubleshooting-panel has -tls-cipher-suites
+[0;32m[PASS][0m  IT-26: Old profile propagated to all plugins (VersionTLS10)
+
+[1m--- IT-27: Cross-Plugin TLS Arg Consistency Under Old Profile ---[0m
+[0;36m[INFO][0m  IT-27: Reference (troubleshooting-panel): -tls-min-version=VersionTLS10
+[0;32m[PASS][0m  IT-27: All plugins have identical TLS configuration under Old profile
+
+[1m--- IT-28: TLS Enforcement — All Plugins, Old Profile (TLS 1.2+ Accepted) ---[0m
+[0;36m[INFO][0m  IT-28: Note — monitoring (COO-2535) and troubleshooting-panel (COO-2791) are specifically verified to accept TLS 1.2
+[0;36m[INFO][0m  IT-28: Note — TLS 1.1 is disabled in Go 1.22+ at runtime; rejection is expected and not a failure
+[0;36m[INFO][0m  Setting cluster TLS profile to: Old
+[0;36m[INFO][0m  Waiting for all deployments to reflect TLS update (timeout: 480s)...
+[0;36m[INFO][0m  All deployments updated after 0s
+[0;36m[INFO][0m  IT-28: Scanning troubleshooting-panel via service at troubleshooting-panel.openshift-cluster-observability-operator.svc:9443
+[0;36m[INFO][0m  IT-28: troubleshooting-panel args: -tls-min-version=VersionTLS10
+[0;36m[INFO][0m  IT-28: $ openssl s_client -connect troubleshooting-panel.openshift-cluster-observability-operator.svc:9443 -tls1_1
+         TLS 1.1 result: <connection failed> (informational — Go 1.22+ disabled TLS 1.1 at runtime)
+[0;36m[INFO][0m  IT-28: $ openssl s_client -connect troubleshooting-panel.openshift-cluster-observability-operator.svc:9443 -tls1_2
+         TLS 1.2 result: <connection failed>
+[0;31m[FAIL][0m  IT-28: troubleshooting-panel rejected TLS 1.2 (Old profile must accept TLS 1.2)
+[0;36m[INFO][0m  IT-28: $ openssl s_client -connect troubleshooting-panel.openshift-cluster-observability-operator.svc:9443 -tls1_3
+         TLS 1.3 result: <connection failed>
+[0;33m[WARN][0m  IT-28: troubleshooting-panel rejected TLS 1.3 (may not be supported by Old profile cipher set)
+[0;31m[FAIL][0m  IT-28: TLS enforcement issues under Old profile
+
+[1m--- IT-29: All Plugin Endpoints Respond Over HTTPS Under Old Profile ---[0m
+[0;31m[FAIL][0m  IT-29: troubleshooting-panel/health → HTTP 000 (expected 200 under Old profile)
+[0;31m[FAIL][0m  IT-29: troubleshooting-panel/plugin-manifest.json → HTTP 000 (expected 200 under Old profile)
+[0;31m[FAIL][0m  IT-29: Some plugin endpoints failed under Old profile
+[0;36m[INFO][0m  Setting cluster TLS profile to: Intermediate
+[0;36m[INFO][0m  Waiting for all deployment generations to increase (timeout: 480s)...
+[0;36m[INFO][0m  All deployment generations increased after 15s
+
+[1m--- IT-31: Korrel8r Deployment Has TLS Args (Old Profile) ---[0m
+[0;36m[INFO][0m  IT-31: Korrel8r is owned by troubleshooting-panel plugin (COO-2791), which was fixed to accept Old TLS profile
+[0;36m[INFO][0m  IT-31: Waiting up to 480s for korrel8r to be reconciled with VersionTLS10...
+[0;36m[INFO][0m  IT-31: korrel8r command: ["korrel8r","web","--https=:9443","--cert=/secrets/tls.crt","--key=/secrets/tls.key","--config=/config/korrel8r.yaml"]
+[0;31m[FAIL][0m  IT-31: korrel8r missing --tls-min-version=VersionTLS10 (got: <none>; waited 480s for reconciliation)
+[0;31m[FAIL][0m  IT-31: korrel8r missing --tls-cipher-suites
+[0;31m[FAIL][0m  IT-31: Korrel8r deployment missing TLS args under Old profile
+
+[1m--- IT-32: Korrel8r TLS Enforcement — Old Profile (TLS 1.2 Accepted) ---[0m
+[0;36m[INFO][0m  IT-32: Scanning korrel8r via service at korrel8r.openshift-cluster-observability-operator.svc:9443
+[0;36m[INFO][0m  IT-32: korrel8r command: 
+[0;36m[INFO][0m  IT-32: Note — TLS 1.1 is disabled in Go 1.22+ at runtime; rejection is expected and not a failure
+[0;36m[INFO][0m  IT-32: $ openssl s_client -connect korrel8r.openshift-cluster-observability-operator.svc:9443 -tls1_1
+         TLS 1.1 result: Cipher is (NONE)
+Protocol: TLSv1.3 (informational — Go 1.22+ disabled TLS 1.1 at runtime)
+[0;36m[INFO][0m  IT-32: $ openssl s_client -connect korrel8r.openshift-cluster-observability-operator.svc:9443 -tls1_2
+         TLS 1.2 result: Cipher is ECDHE-RSA-AES128-GCM-SHA256
+Protocol: TLSv1.2
+[0;32m[PASS][0m  IT-32: Korrel8r correctly accepted TLS 1.2
+[0;32m[PASS][0m  IT-32: Korrel8r correctly accepts TLS 1.2 under Old profile
+
+[1m[0;36m=== Test Summary ===[0m
+
+[1mResults:[0m
+  [0;32mPASSED:  3[0m
+  [0;31mFAILED:  3[0m
+  [0;33mSKIPPED: 0[0m
+  TOTAL:   6
+
+Duration: 21m:30s
+Report:   /Users/emurasak/workspace/harness-official/tasks/OU-1339-tls-e2e-testing/integration-results-20261127-174544.log
+
+[0;31m[1mOVERALL: FAIL[0m
+
+[1m[0;36m=== Cleanup ===[0m
+
+[0;36m[INFO][0m  Restoring TLS profile to default (removing spec)...
+[0;36m[INFO][0m  Cleanup complete
